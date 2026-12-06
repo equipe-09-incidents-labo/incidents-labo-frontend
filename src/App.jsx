@@ -1,10 +1,10 @@
-import { Route, Routes } from 'react-router-dom';
-import BarreNavigation from './components/BarreNavigation';
-import ListeLocaux from './pages/ListeLocaux';
-import ListePostes from './pages/ListePostes';
-import ListeIncidents from './pages/ListeIncidents';
-import CreerIncident from './pages/CreerIncident';
-import DetailIncident from './pages/DetailIncident';
+import { Route, Routes } from "react-router-dom";
+import BarreNavigation from "./components/BarreNavigation";
+import ListeLocaux from "./pages/ListeLocaux";
+import ListePostes from "./pages/ListePostes";
+import ListeIncidents from "./pages/ListeIncidents";
+import CreerIncident from "./pages/CreerIncident";
+import DetailIncident from "./pages/DetailIncident";
 
 export default function App() {
   return (

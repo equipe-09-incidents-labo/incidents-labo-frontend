@@ -1,13 +1,16 @@
-import { useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { api } from '../api/client';
-import Chargement, { MessageErreur } from '../components/EtatsAffichage';
+import { useEffect, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
+import { api } from "../api/client";
+import { PRIORITES, STATUTS } from "../constantes";
+import Chargement, { MessageErreur } from "../components/EtatsAffichage";
+import CarteIncident from "../components/cartes/CarteIncident";
+import ChampSelect from "../components/ChampSelect";
 
 export default function ListeIncidents() {
   const [incidents, setIncidents] = useState(null);
   const [erreur, setErreur] = useState(null);
-  const [filtreStatut, setFiltreStatut] = useState('TOUS');
-  const [filtrePriorite, setFiltrePriorite] = useState('TOUTES');
+  const [filtreStatut, setFiltreStatut] = useState("TOUS");
+  const [filtrePriorite, setFiltrePriorite] = useState("TOUTES");
 
   useEffect(() => {
     api
@@ -19,8 +22,8 @@ export default function ListeIncidents() {
   const incidentsFiltres = useMemo(() => {
     if (!incidents) return [];
     return incidents.filter((incident) => {
-      const okStatut = filtreStatut === 'TOUS' || incident.statut === filtreStatut;
-      const okPriorite = filtrePriorite === 'TOUTES' || incident.priorite === filtrePriorite;
+      const okStatut = filtreStatut === "TOUS" || incident.statut === filtreStatut;
+      const okPriorite = filtrePriorite === "TOUTES" || incident.priorite === filtrePriorite;
       return okStatut && okPriorite;
     });
   }, [incidents, filtreStatut, filtrePriorite]);
@@ -38,26 +41,20 @@ export default function ListeIncidents() {
       </div>
 
       <div className="barre-filtres">
-        <label>
-          Statut
-          <select value={filtreStatut} onChange={(e) => setFiltreStatut(e.target.value)}>
-            <option value="TOUS">Tous</option>
-            <option value="OUVERT">Ouvert</option>
-            <option value="ASSIGNE">Assigné</option>
-            <option value="EN_COURS">En cours</option>
-            <option value="RESOLU">Résolu</option>
-            <option value="FERME">Fermé</option>
-          </select>
-        </label>
-        <label>
-          Priorité
-          <select value={filtrePriorite} onChange={(e) => setFiltrePriorite(e.target.value)}>
-            <option value="TOUTES">Toutes</option>
-            <option value="HAUTE">Haute</option>
-            <option value="MOYENNE">Moyenne</option>
-            <option value="BASSE">Basse</option>
-          </select>
-        </label>
+        <ChampSelect
+          libelle="Statut"
+          valeur={filtreStatut}
+          onChange={setFiltreStatut}
+          optionVide={{ valeur: "TOUS", libelle: "Tous" }}
+          options={STATUTS}
+        />
+        <ChampSelect
+          libelle="Priorité"
+          valeur={filtrePriorite}
+          onChange={setFiltrePriorite}
+          optionVide={{ valeur: "TOUTES", libelle: "Toutes" }}
+          options={PRIORITES}
+        />
       </div>
 
       {incidentsFiltres.length === 0 && (
@@ -66,17 +63,7 @@ export default function ListeIncidents() {
 
       <ul className="liste-cartes">
         {incidentsFiltres.map((incident) => (
-          <li key={incident.id} className="carte">
-            <Link to={`/incidents/${incident.id}`}>
-              <h2>{incident.description}</h2>
-              <p>
-                <span className={`badge badge--priorite-${incident.priorite?.toLowerCase()}`}>
-                  {incident.priorite}
-                </span>{' '}
-                <span className="badge">{incident.statut}</span>
-              </p>
-            </Link>
-          </li>
+          <CarteIncident key={incident.id} incident={incident} />
         ))}
       </ul>
     </section>

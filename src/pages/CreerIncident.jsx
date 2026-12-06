@@ -1,15 +1,17 @@
-import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { api } from '../api/client';
-import { MessageErreur } from '../components/EtatsAffichage';
+import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { api } from "../api/client";
+import { ETATS_POSTE, PRIORITES, libelleDe } from "../constantes";
+import { MessageErreur } from "../components/EtatsAffichage";
+import ChampSelect from "../components/ChampSelect";
 
 export default function CreerIncident() {
   const navigate = useNavigate();
   const [postes, setPostes] = useState([]);
-  const [description, setDescription] = useState('');
-  const [priorite, setPriorite] = useState('MOYENNE');
-  const [posteId, setPosteId] = useState('');
-  const [technicienAssigne, setTechnicienAssigne] = useState('');
+  const [description, setDescription] = useState("");
+  const [priorite, setPriorite] = useState("MOYENNE");
+  const [posteId, setPosteId] = useState("");
+  const [technicienAssigne, setTechnicienAssigne] = useState("");
   const [erreur, setErreur] = useState(null);
   const [enCours, setEnCours] = useState(false);
 
@@ -24,7 +26,7 @@ export default function CreerIncident() {
     evenement.preventDefault();
     setErreur(null);
     if (!posteId) {
-      setErreur('Veuillez sélectionner un poste.');
+      setErreur("Veuillez sélectionner un poste.");
       return;
     }
     setEnCours(true);
@@ -58,26 +60,24 @@ export default function CreerIncident() {
           />
         </label>
 
-        <label>
-          Poste concerné
-          <select value={posteId} onChange={(e) => setPosteId(e.target.value)} required>
-            <option value="">— Sélectionner un poste —</option>
-            {postes.map((poste) => (
-              <option key={poste.id} value={poste.id}>
-                Poste {poste.numero} ({poste.etat})
-              </option>
-            ))}
-          </select>
-        </label>
+        <ChampSelect
+          libelle="Poste concerné"
+          valeur={posteId}
+          onChange={setPosteId}
+          optionVide={{ valeur: "", libelle: "— Sélectionner un poste —" }}
+          options={postes.map((poste) => ({
+            valeur: poste.id,
+            libelle: `Poste ${poste.numero} (${libelleDe(ETATS_POSTE, poste.etat)})`,
+          }))}
+          required
+        />
 
-        <label>
-          Priorité
-          <select value={priorite} onChange={(e) => setPriorite(e.target.value)}>
-            <option value="HAUTE">Haute</option>
-            <option value="MOYENNE">Moyenne</option>
-            <option value="BASSE">Basse</option>
-          </select>
-        </label>
+        <ChampSelect
+          libelle="Priorité"
+          valeur={priorite}
+          onChange={setPriorite}
+          options={PRIORITES}
+        />
 
         <label>
           Technicien assigné (optionnel)
@@ -89,7 +89,7 @@ export default function CreerIncident() {
         </label>
 
         <button type="submit" className="bouton bouton--principal" disabled={enCours}>
-          {enCours ? 'Envoi…' : 'Signaler l’incident'}
+          {enCours ? "Envoi…" : "Signaler l’incident"}
         </button>
       </form>
     </section>

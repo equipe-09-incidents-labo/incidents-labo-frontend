@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { api } from '../api/client';
-import Chargement, { MessageErreur } from '../components/EtatsAffichage';
+import { useEffect, useState } from "react";
+import { api } from "../api/client";
+import Chargement, { MessageErreur } from "../components/EtatsAffichage";
+import CarteLien from "../components/cartes/CarteLien";
 
 export default function ListeLocaux() {
   const [locaux, setLocaux] = useState(null);
@@ -23,12 +23,9 @@ export default function ListeLocaux() {
       <p className="sous-titre">Sélectionnez un local pour consulter ses postes informatiques.</p>
       <ul className="liste-cartes">
         {locaux.map((local) => (
-          <li key={local.id} className="carte">
-            <Link to={`/locaux/${local.id}/postes`}>
-              <h2>{local.nom}</h2>
-              <p>{local.batiment}</p>
-            </Link>
-          </li>
+          <CarteLien key={local.id} to={`/locaux/${local.id}/postes`} titre={local.nom}>
+            <p>{local.batiment}</p>
+          </CarteLien>
         ))}
       </ul>
     </section>
