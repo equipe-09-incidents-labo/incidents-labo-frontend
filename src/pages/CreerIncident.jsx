@@ -1,25 +1,31 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { useNavigate } from "react-router-dom";
 import { api } from "../api/client";
 import { ETATS_POSTE, PRIORITES, libelleDe } from "../constantes";
-import { MessageErreur } from "../components/EtatsAffichage";
+import Chargement, { MessageErreur } from "../components/EtatsAffichage";
 import ChampSelect from "../components/ChampSelect";
 
 export default function CreerIncident() {
   const navigate = useNavigate();
   const [postes, setPostes] = useState([]);
+  const [locaux, setLocaux] = useState([])
   const [description, setDescription] = useState("");
   const [priorite, setPriorite] = useState("MOYENNE");
   const [posteId, setPosteId] = useState("");
   const [technicienAssigne, setTechnicienAssigne] = useState("");
   const [erreur, setErreur] = useState(null);
   const [enCours, setEnCours] = useState(false);
+  const [chargement, setChargement] = useState(true);
 
   useEffect(() => {
-    api
-      .listerPostes()
-      .then(setPostes)
-      .catch((e) => setErreur(e.message));
+    Promise.all([api.listerPostes(), api.listerLocaux()])
+      .then(([postesCharges, locauxCharges]) => {
+        setPostes(postesCharges);
+        setLocaux(locauxCharges);
+      })
+      .catch((e) => setErreur(e.message))
+      .finally(() => setChargement(false));
   }, []);
 
   async function soumettre(evenement) {
@@ -45,10 +51,21 @@ export default function CreerIncident() {
     }
   }
 
+  function findLocalById(localId) {
+    return locaux.find((local) => local.id == localId)?.nom ?? localId;
+  }
+
+  if (chargement) return <Chargement />;
+
   return (
     <section>
-      <h1>Signaler un incident</h1>
       {erreur && <MessageErreur message={erreur} />}
+      <div className="entete-page">
+        <h1>Signaler un incident</h1>
+        <Link className="bouton bouton--principal" to="/incidents">
+          Retourner aux incidents
+        </Link>
+      </div>
       <form className="formulaire" onSubmit={soumettre}>
         <label>
           Description du problème
@@ -67,7 +84,7 @@ export default function CreerIncident() {
           optionVide={{ valeur: "", libelle: "— Sélectionner un poste —" }}
           options={postes.map((poste) => ({
             valeur: poste.id,
-            libelle: `Poste ${poste.numero} (${libelleDe(ETATS_POSTE, poste.etat)})`,
+            libelle: `[${findLocalById(poste.localId)}] ${poste.numero} (${libelleDe(ETATS_POSTE, poste.etat)})`,
           }))}
           required
         />
