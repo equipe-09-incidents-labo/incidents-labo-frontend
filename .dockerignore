@@ -1,0 +1,9 @@
+node_modules
+dist
+.vscode
+.git
+.github
+*.md
+.gitignore
+Dockerfile
+.dockerignore
