@@ -1,18 +1,18 @@
-# ---- Étape 1 : construction de l'application (Node) ----
+# ---- Stage 1: Build the application (Node) ----
 FROM node:22-alpine AS build
 WORKDIR /app
 
-# On copie d'abord les fichiers de dépendances pour profiter du cache Docker
+# Copy dependency files first to leverage Docker layer caching
 COPY package.json package-lock.json ./
 RUN npm ci
 
 COPY . .
 RUN npm run build
 
-# ---- Étape 2 : service des fichiers statiques (nginx sans root) ----
+# ---- Stage 2: Serve static files (non-root nginx) ----
 FROM nginxinc/nginx-unprivileged:alpine
 
-# pour mettre brotli-libs à jours
+# Update brotli-libs and Alpine packages to patch vulnerabilities
 USER root
 RUN apk upgrade --no-cache
 USER 101
@@ -20,5 +20,5 @@ USER 101
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /app/dist /usr/share/nginx/html
 
-# nginx-unprivileged écoute sur 8080 (pas 80)
+# nginx-unprivileged listens on port 8080 (not 80)
 EXPOSE 8080
