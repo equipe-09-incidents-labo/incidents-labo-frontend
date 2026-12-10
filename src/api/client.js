@@ -5,9 +5,9 @@ async function traiterReponse(reponse) {
     let message = `Erreur ${reponse.status}`;
     try {
       const corps = await reponse.json();
-      message = corps.message || message;
+      message = corps.erreur || corps.message || message;
     } catch {
-      // Le corps n'était pas du JSON, on garde le message par défaut.
+      // Response body is not JSON, keep default message
     }
     throw new Error(message);
   }
@@ -37,6 +37,7 @@ export const api = {
   // Incidents
   listerIncidents: () => appel('/incidents'),
   trouverIncident: (id) => appel(`/incidents/${id}`),
+  listerHistoriqueIncident: (id) => appel(`/incidents/${id}/historique`),
   creerIncident: (donnees) =>
     appel('/incidents', { method: 'POST', body: JSON.stringify(donnees) }),
   changerStatutIncident: (id, statut) =>
