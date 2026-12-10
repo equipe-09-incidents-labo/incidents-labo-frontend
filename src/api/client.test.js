@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { api } from "./client";
 
+// Fabrique une fausse réponse fetch avec un corps JSON et un code HTTP.
 function reponseJson(corps, statut = 200) {
   return { ok: statut >= 200 && statut < 300, status: statut, json: () => Promise.resolve(corps) };
 }
@@ -8,11 +9,13 @@ function reponseJson(corps, statut = 200) {
 describe("api client", () => {
   let fetchMock;
 
+  // Avant chaque test, on remplace fetch par un faux pour ne faire aucun vrai appel réseau.
   beforeEach(() => {
     fetchMock = vi.fn();
     vi.stubGlobal("fetch", fetchMock);
   });
 
+  // Vérifie, pour chaque méthode de lecture, l'URL appelée (avec et sans filtre localId) et les en-têtes JSON.
   it.each([
     ["listerLocaux", [], "/api/locaux"],
     ["trouverLocal", [3], "/api/locaux/3"],
@@ -31,6 +34,7 @@ describe("api client", () => {
     );
   });
 
+  // Vérifie que la création d'un incident envoie un POST avec les données sérialisées en JSON.
   it("creerIncident envoie un POST avec le corps JSON", async () => {
     fetchMock.mockResolvedValue(reponseJson({ id: 1 }, 201));
     const donnees = { description: "Panne", priorite: "HAUTE", posteId: 4 };
@@ -41,6 +45,7 @@ describe("api client", () => {
     );
   });
 
+  // Vérifie que le changement de statut envoie un PATCH sur /statut avec le nouveau statut.
   it("changerStatutIncident envoie un PATCH avec le statut", async () => {
     fetchMock.mockResolvedValue(reponseJson({ id: 1 }));
     await api.changerStatutIncident(1, "RESOLU");
@@ -50,6 +55,7 @@ describe("api client", () => {
     );
   });
 
+  // Vérifie que l'assignation envoie un PATCH sur /assigner avec le nom du technicien.
   it("assignerTechnicien envoie un PATCH avec le technicien", async () => {
     fetchMock.mockResolvedValue(reponseJson({ id: 1 }));
     await api.assignerTechnicien(1, "Marie");
@@ -59,21 +65,25 @@ describe("api client", () => {
     );
   });
 
+  // Vérifie qu'une réponse 204 (sans contenu) retourne null sans essayer de lire le corps.
   it("retourne null pour une réponse 204", async () => {
     fetchMock.mockResolvedValue({ ok: true, status: 204, json: vi.fn() });
     await expect(api.listerLocaux()).resolves.toBeNull();
   });
 
+  // Vérifie qu'une erreur HTTP reprend le message renvoyé par le serveur.
   it("lève une erreur avec le message du serveur", async () => {
     fetchMock.mockResolvedValue(reponseJson({ message: "Local introuvable" }, 404));
     await expect(api.trouverLocal(99)).rejects.toThrow("Local introuvable");
   });
 
+  // Vérifie le message par défaut « Erreur <code> » quand le JSON d'erreur n'a pas de champ message.
   it("utilise un message par défaut si le corps n'a pas de message", async () => {
     fetchMock.mockResolvedValue(reponseJson({}, 400));
     await expect(api.listerLocaux()).rejects.toThrow("Erreur 400");
   });
 
+  // Vérifie le même message par défaut quand le corps d'erreur n'est pas du JSON valide.
   it("utilise un message par défaut si le corps n'est pas du JSON", async () => {
     fetchMock.mockResolvedValue({
       ok: false,
