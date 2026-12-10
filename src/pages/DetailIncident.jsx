@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
-import { api } from '../api/client';
-import Chargement, { MessageErreur } from '../components/EtatsAffichage';
-
-const STATUTS = ['OUVERT', 'ASSIGNE', 'EN_COURS', 'RESOLU', 'FERME'];
+import { useCallback, useEffect, useState } from "react";
+import { Link, useParams } from "react-router-dom";
+import { api } from "../api/client";
+import { ETATS_POSTE, STATUTS, libelleDe } from "../constantes";
+import Chargement, { MessageErreur } from "../components/EtatsAffichage";
+import BadgePriorite from "../components/badges/BadgePriorite";
+import BadgeStatut from "../components/badges/BadgeStatut";
 
 export default function DetailIncident() {
   const { id } = useParams();
@@ -48,27 +49,31 @@ export default function DetailIncident() {
 
       <dl className="fiche-details">
         <dt>Priorité</dt>
-        <dd>{incident.priorite}</dd>
+        <dd>
+          <BadgePriorite priorite={incident.priorite} />
+        </dd>
         <dt>Statut</dt>
-        <dd>{incident.statut}</dd>
+        <dd>
+          <BadgeStatut statut={incident.statut} />
+        </dd>
         <dt>Poste</dt>
-        <dd>{poste ? `Poste ${poste.numero} (${poste.etat})` : '—'}</dd>
+        <dd>{poste ? `Poste ${poste.numero} (${libelleDe(ETATS_POSTE, poste.etat)})` : "—"}</dd>
         <dt>Signalé le</dt>
-        <dd>{new Date(incident.dateSignalement).toLocaleString('fr-CA')}</dd>
+        <dd>{new Date(incident.dateSignalement).toLocaleString("fr-CA")}</dd>
         <dt>Technicien assigné</dt>
-        <dd>{incident.technicienAssigne || 'Aucun'}</dd>
+        <dd>{incident.technicienAssigne || "Aucun"}</dd>
       </dl>
 
       <div className="actions-statut">
         <p>Changer le statut :</p>
-        {STATUTS.map((statut) => (
+        {STATUTS.map(({ valeur, libelle }) => (
           <button
-            key={statut}
+            key={valeur}
             className="bouton"
-            disabled={statut === incident.statut}
-            onClick={() => changerStatut(statut)}
+            disabled={valeur === incident.statut}
+            onClick={() => changerStatut(valeur)}
           >
-            {statut}
+            {libelle}
           </button>
         ))}
       </div>

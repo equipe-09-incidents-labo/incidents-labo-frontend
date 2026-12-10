@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
-import { api } from '../api/client';
-import Chargement, { MessageErreur } from '../components/EtatsAffichage';
+import { useEffect, useState } from "react";
+import { Link, useParams } from "react-router-dom";
+import { api } from "../api/client";
+import Chargement, { MessageErreur } from "../components/EtatsAffichage";
+import CartePoste from "../components/cartes/CartePoste";
 
 export default function ListePostes() {
   const { localId } = useParams();
@@ -30,12 +31,7 @@ export default function ListePostes() {
       {postes.length === 0 && <p className="etat-info">Aucun poste enregistré pour ce local.</p>}
       <ul className="liste-cartes">
         {postes.map((poste) => (
-          <li key={poste.id} className="carte">
-            <h2>Poste {poste.numero}</h2>
-            <p className={`badge badge--${poste.etat === 'HORS_SERVICE' ? 'danger' : 'succes'}`}>
-              {poste.etat}
-            </p>
-          </li>
+          <CartePoste key={poste.id} poste={poste} />
         ))}
       </ul>
     </section>
