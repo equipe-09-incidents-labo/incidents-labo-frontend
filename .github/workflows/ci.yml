@@ -1,0 +1,129 @@
+name: CI
+
+on:
+  push:
+    branches: [main, develop]
+    tags: ["v*.*.*"]      # a version tag triggers publication
+  pull_request:
+    branches: [main, develop]
+
+env:
+  # GHCR image name (must be lowercase)
+  IMAGE_NAME: ghcr.io/${{ github.repository }}
+
+jobs:
+  # Checks that the code passes lint rules and compiles.
+  build:
+    name: Lint et build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm        # cache npm dependencies (saves Actions minutes)
+
+      - run: npm ci         # exact install from package-lock.json
+      - run: npm run lint
+      - run: npm run build
+
+  # Static code analysis with SonarCloud (configured in sonar-project.properties).
+  sonar:
+    name: Analyse SonarCloud
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0    # full history, required by SonarCloud
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      # Runs the tests and writes coverage/lcov.info, which SonarCloud reads.
+      - run: npm run test:coverage
+
+      - uses: SonarSource/sonarqube-scan-action@v5
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}   # organization secret
+
+  # Builds the image, scans it, and publishes it only on a version tag.
+  docker:
+    name: Image Docker, scan Trivy, publication
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write       # required to push to GHCR
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-buildx-action@v3
+
+      # Local build: the image is not published, it is only used for the scan.
+      - name: Construire l'image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          load: true
+          tags: incidents-labo-frontend:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      # Fails only on CRITICAL vulnerabilities that have a fix available.
+      - name: Scan Trivy
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: incidents-labo-frontend:ci
+          severity: CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
+
+      # --- Publication: only on a vX.Y.Z tag ---
+      - name: Connexion à GHCR
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # Generates the image tag from the Git tag (e.g. v1.0.0).
+      - name: Étiquettes de l'image
+        if: startsWith(github.ref, 'refs/tags/v')
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.IMAGE_NAME }}
+          tags: type=ref,event=tag
+
+      - name: Publier l'image sur GHCR
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+
+  # Creates the GitHub Release once all checks have passed.
+  release:
+    name: Release GitHub
+    needs: [build, sonar, docker]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Créer la release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --generate-notes

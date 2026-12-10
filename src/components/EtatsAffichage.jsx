@@ -3,5 +3,9 @@ export default function Chargement() {
 }
 
 export function MessageErreur({ message }) {
-  return <p className="etat-erreur" role="alert">⚠ {message}</p>;
+  return (
+    <p className="etat-erreur" role="alert">
+      ⚠ {message}
+    </p>
+  );
 }
