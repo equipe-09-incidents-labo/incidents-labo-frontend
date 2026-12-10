@@ -38,6 +38,16 @@ jobs:
         with:
           fetch-depth: 0    # full history, required by SonarCloud
 
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      # Runs the tests and writes coverage/lcov.info, which SonarCloud reads.
+      - run: npm run test:coverage
+
       - uses: SonarSource/sonarqube-scan-action@v5
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}   # organization secret
