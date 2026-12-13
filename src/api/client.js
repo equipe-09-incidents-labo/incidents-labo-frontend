@@ -56,4 +56,8 @@ export const api = {
     appel(`/incidents/${id}/statut`, { method: 'PATCH', body: JSON.stringify({ statut }) }),
   assignerTechnicien: (id, technicien) =>
     appel(`/incidents/${id}/assigner`, { method: 'PATCH', body: JSON.stringify({ technicien }) }),
+
+  // Statistiques
+  listerStatistiquesLocaux: () => appel('/statistiques/locaux'),
+  trouverStatistiquesLocal: (localId) => appel(`/statistiques/locaux/${localId}`),
 };
