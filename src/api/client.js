@@ -1,11 +1,11 @@
-const BASE_URL = '/api';
+const BASE_URL = "/api";
 
 async function traiterReponse(reponse) {
   if (!reponse.ok) {
     let message = `Erreur ${reponse.status}`;
     try {
       const corps = await reponse.json();
-      message = corps.message || message;
+      message = corps.erreur || corps.message || message;
     } catch {
       // Le corps n'était pas du JSON, on garde le message par défaut.
     }
@@ -19,10 +19,22 @@ async function traiterReponse(reponse) {
 
 async function appel(chemin, options = {}) {
   const reponse = await fetch(`${BASE_URL}${chemin}`, {
-    headers: { 'Content-Type': 'application/json' },
+    headers: { "Content-Type": "application/json" },
     ...options,
   });
   return traiterReponse(reponse);
+}
+
+// Construit la chaîne de requête (?a=1&b=2) en ignorant les valeurs vides.
+function construireQuery(parametres = {}) {
+  const query = new URLSearchParams();
+  Object.entries(parametres).forEach(([cle, valeur]) => {
+    if (valeur !== undefined && valeur !== null && valeur !== "") {
+      query.set(cle, valeur);
+    }
+  });
+  const texte = query.toString();
+  return texte ? `?${texte}` : "";
 }
 
 export const api = {
@@ -35,7 +47,8 @@ export const api = {
   trouverPoste: (id) => appel(`/postes/${id}`),
 
   // Incidents
-  listerIncidents: () => appel('/incidents'),
+  // filtres : { recherche, localId, priorite, statut, dateDebut, dateFin } (tous optionnels)
+  listerIncidents: (filtres) => appel(`/incidents${construireQuery(filtres)}`),
   trouverIncident: (id) => appel(`/incidents/${id}`),
   creerIncident: (donnees) =>
     appel('/incidents', { method: 'POST', body: JSON.stringify(donnees) }),
