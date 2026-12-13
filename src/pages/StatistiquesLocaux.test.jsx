@@ -48,6 +48,6 @@ describe("StatistiquesLocaux", () => {
   it("affiche une erreur si l'API echoue", async () => {
     api.listerStatistiquesLocaux.mockRejectedValue(new Error("API hors ligne"));
     afficher();
-    expect(await screen.findByText("API hors ligne")).toBeInTheDocument();
+    expect(await screen.findByText(/API hors ligne/)).toBeInTheDocument();
   });
 });
