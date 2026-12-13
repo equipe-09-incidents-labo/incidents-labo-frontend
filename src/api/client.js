@@ -7,7 +7,7 @@ async function verifierReponse(reponse) {
       const corps = await reponse.json();
       message = corps.erreur || corps.message || message;
     } catch {
-      // Le corps n'était pas du JSON, on garde le message par défaut.
+      // Response body is not JSON, keep default message
     }
     throw new Error(message);
   }
@@ -62,6 +62,7 @@ export const api = {
   listerIncidents: (filtres) => appel(`/incidents${construireQuery(filtres)}`),
   exporterIncidents: (filtres) => telecharger(`/incidents/export${construireQuery(filtres)}`),
   trouverIncident: (id) => appel(`/incidents/${id}`),
+  listerHistoriqueIncident: (id) => appel(`/incidents/${id}/historique`),
   creerIncident: (donnees) =>
     appel('/incidents', { method: 'POST', body: JSON.stringify(donnees) }),
   changerStatutIncident: (id, statut) =>

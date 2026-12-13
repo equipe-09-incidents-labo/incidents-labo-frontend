@@ -10,6 +10,7 @@ export default function DetailIncident() {
   const { id } = useParams();
   const [incident, setIncident] = useState(null);
   const [poste, setPoste] = useState(null);
+  const [historique, setHistorique] = useState([]);
   const [erreur, setErreur] = useState(null);
 
   const charger = useCallback(() => {
@@ -17,6 +18,10 @@ export default function DetailIncident() {
       .trouverIncident(id)
       .then((incidentCharge) => {
         setIncident(incidentCharge);
+        api
+          .listerHistoriqueIncident(id)
+          .then(setHistorique)
+          .catch(() => setHistorique([]));
         return api.trouverPoste(incidentCharge.posteId);
       })
       .then(setPoste)
@@ -31,6 +36,8 @@ export default function DetailIncident() {
     try {
       const miseAJour = await api.changerStatutIncident(id, nouveauStatut);
       setIncident(miseAJour);
+      const historiqueMisAJour = await api.listerHistoriqueIncident(id);
+      setHistorique(historiqueMisAJour || []);
     } catch (e) {
       setErreur(e.message);
     }
@@ -38,6 +45,8 @@ export default function DetailIncident() {
 
   if (erreur) return <MessageErreur message={erreur} />;
   if (!incident) return <Chargement />;
+
+  const estFerme = incident.statut === "FERME";
 
   return (
     <section>
@@ -65,17 +74,50 @@ export default function DetailIncident() {
       </dl>
 
       <div className="actions-statut">
-        <p>Changer le statut :</p>
+        <p>{estFerme ? "Cet incident est fermé et ne peut plus être modifié." : "Changer le statut :"}</p>
         {STATUTS.map(({ valeur, libelle }) => (
           <button
             key={valeur}
+            type="button"
             className="bouton"
-            disabled={valeur === incident.statut}
+            disabled={estFerme || valeur === incident.statut}
             onClick={() => changerStatut(valeur)}
           >
             {libelle}
           </button>
         ))}
+      </div>
+
+      <div className="historique-statuts">
+        <h2>Historique des statuts</h2>
+        {historique.length === 0 ? (
+          <p>Aucun changement enregistré.</p>
+        ) : (
+          <ul className="liste-historique">
+            {historique.map((entree) => (
+              <li
+                key={`${entree.dateChangement}-${entree.ancienStatut || "INIT"}-${entree.nouveauStatut}`}
+                className="entree-historique"
+              >
+                <span className="transition-historique">
+                  {entree.ancienStatut ? (
+                    <>
+                      <BadgeStatut statut={entree.ancienStatut} /> →{" "}
+                      <BadgeStatut statut={entree.nouveauStatut} />
+                    </>
+                  ) : (
+                    <>
+                      Création : <BadgeStatut statut={entree.nouveauStatut} />
+                    </>
+                  )}
+                </span>
+                <span className="date-historique">
+                  {new Date(entree.dateChangement).toLocaleString("fr-CA")}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
     </section>
   );
