@@ -5,6 +5,7 @@ import Chargement, { MessageErreur } from "../components/EtatsAffichage";
 import CarteIncident from "../components/cartes/CarteIncident";
 import FiltresIncidents from "../components/FiltresIncidents";
 import useDebounce from "../hooks/useDebounce";
+import telechargerFichier from "../utils/telechargerFichier";
 
 const DELAI_RECHERCHE_MS = 300;
 
@@ -23,6 +24,8 @@ export default function ListeIncidents() {
   const [locaux, setLocaux] = useState([]);
   const [filtres, setFiltres] = useState(FILTRES_VIDES);
   const [erreurLocaux, setErreurLocaux] = useState(null);
+  const [exportEnCours, setExportEnCours] = useState(false);
+  const [erreurExport, setErreurExport] = useState(null);
 
   // La recherche texte est temporisée pour ne pas appeler l'API à chaque frappe ;
   // un champ vidé (ou réinitialisé) s'applique immédiatement.
@@ -63,7 +66,27 @@ export default function ListeIncidents() {
   const enCours = resultat?.cle !== cle;
 
   function modifierFiltre(champ, valeur) {
+    setErreurExport(null);
     setFiltres((precedents) => ({ ...precedents, [champ]: valeur }));
+  }
+
+  function reinitialiserFiltres() {
+    setErreurExport(null);
+    setFiltres(FILTRES_VIDES);
+  }
+
+  // Exporte selon les filtres à l'écran, sans attendre la temporisation de la recherche.
+  async function exporterCsv() {
+    setErreurExport(null);
+    setExportEnCours(true);
+    try {
+      const fichier = await api.exporterIncidents(filtres);
+      telechargerFichier(fichier, "incidents.csv");
+    } catch (e) {
+      setErreurExport(e.message);
+    } finally {
+      setExportEnCours(false);
+    }
   }
 
   const aDesFiltres = Object.values(filtres).some((valeur) => valeur !== "");
@@ -72,19 +95,25 @@ export default function ListeIncidents() {
     <section>
       <div className="entete-page">
         <h1>Incidents</h1>
-        <Link className="bouton bouton--principal" to="/incidents/nouveau">
-          + Signaler un incident
-        </Link>
+        <div className="entete-page__actions">
+          <button type="button" className="bouton" disabled={exportEnCours} onClick={exporterCsv}>
+            {exportEnCours ? "Exportation…" : "Exporter en CSV"}
+          </button>
+          <Link className="bouton bouton--principal" to="/incidents/nouveau">
+            + Signaler un incident
+          </Link>
+        </div>
       </div>
 
       <FiltresIncidents
         filtres={filtres}
         locaux={locaux}
         onChange={modifierFiltre}
-        onReinitialiser={() => setFiltres(FILTRES_VIDES)}
+        onReinitialiser={reinitialiserFiltres}
       />
 
       {erreurLocaux && <MessageErreur message={erreurLocaux} />}
+      {erreurExport && <MessageErreur message={erreurExport} />}
 
       {!resultat && <Chargement />}
       {resultat?.erreur && <MessageErreur message={resultat.erreur} />}

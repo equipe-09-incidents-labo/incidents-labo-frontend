@@ -4,9 +4,13 @@ import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { api } from "../api/client";
 import ListeIncidents from "./ListeIncidents";
+import telechargerFichier from "../utils/telechargerFichier";
 
 // On remplace le client d'API par un faux : aucun appel réseau n'est effectué.
-vi.mock("../api/client", () => ({ api: { listerIncidents: vi.fn(), listerLocaux: vi.fn() } }));
+vi.mock("../api/client", () => ({
+  api: { listerIncidents: vi.fn(), listerLocaux: vi.fn(), exporterIncidents: vi.fn() },
+}));
+vi.mock("../utils/telechargerFichier", () => ({ default: vi.fn() }));
 
 const INCIDENTS = [
   { id: 1, description: "Écran noir", priorite: "HAUTE", statut: "OUVERT" },
@@ -256,6 +260,44 @@ describe("ListeIncidents", () => {
     expect(screen.getByLabelText("Statut")).toHaveValue("");
     expect(screen.getByLabelText("Recherche")).toHaveValue("");
     expect(bouton).toBeDisabled();
+    await attendreFinDuChargement();
+  });
+
+  // L'export reprend les filtres affichés, même si la recherche temporisée n'est pas encore appliquée.
+  it("exporte en CSV selon les filtres affichés", async () => {
+    const fichier = new Blob(["csv"]);
+    api.listerIncidents.mockResolvedValue(INCIDENTS);
+    api.exporterIncidents.mockResolvedValue(fichier);
+    afficher();
+    await screen.findByText("Écran noir");
+    await userEvent.selectOptions(screen.getByLabelText("Statut"), "RESOLU");
+    fireEvent.change(screen.getByLabelText("Recherche"), { target: { value: "clavier" } });
+    await userEvent.click(screen.getByRole("button", { name: "Exporter en CSV" }));
+
+    expect(api.exporterIncidents).toHaveBeenCalledWith({
+      ...FILTRES_VIDES,
+      statut: "RESOLU",
+      recherche: "clavier",
+    });
+    expect(telechargerFichier).toHaveBeenCalledWith(fichier, "incidents.csv");
+    await waitFor(() => expect(derniersFiltres().recherche).toBe("clavier"));
+    await attendreFinDuChargement();
+  });
+
+  // Une erreur d'export s'affiche, puis disparaît dès qu'un filtre change.
+  it("affiche l'erreur d'export et l'efface au changement de filtre", async () => {
+    api.listerIncidents.mockResolvedValue(INCIDENTS);
+    api.exporterIncidents.mockRejectedValue(new Error("Erreur 500"));
+    afficher();
+    await screen.findByText("Écran noir");
+    await userEvent.click(screen.getByRole("button", { name: "Exporter en CSV" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Erreur 500");
+    expect(telechargerFichier).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "Exporter en CSV" })).toBeEnabled();
+
+    await userEvent.selectOptions(screen.getByLabelText("Statut"), "OUVERT");
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     await attendreFinDuChargement();
   });
 });
