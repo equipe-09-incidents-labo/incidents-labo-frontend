@@ -1,35 +1,72 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../api/client";
-import { PRIORITES, STATUTS } from "../constantes";
 import Chargement, { MessageErreur } from "../components/EtatsAffichage";
 import CarteIncident from "../components/cartes/CarteIncident";
-import ChampSelect from "../components/ChampSelect";
+import FiltresIncidents from "../components/FiltresIncidents";
+import useDebounce from "../hooks/useDebounce";
+
+const DELAI_RECHERCHE_MS = 300;
+
+const FILTRES_VIDES = {
+  recherche: "",
+  localId: "",
+  priorite: "",
+  statut: "",
+  dateDebut: "",
+  dateFin: "",
+};
 
 export default function ListeIncidents() {
-  const [incidents, setIncidents] = useState(null);
-  const [erreur, setErreur] = useState(null);
-  const [filtreStatut, setFiltreStatut] = useState("TOUS");
-  const [filtrePriorite, setFiltrePriorite] = useState("TOUTES");
+  // Dernier résultat reçu : { cle, incidents, erreur }, où cle identifie les filtres de la requête.
+  const [resultat, setResultat] = useState(null);
+  const [locaux, setLocaux] = useState([]);
+  const [filtres, setFiltres] = useState(FILTRES_VIDES);
+  const [erreurLocaux, setErreurLocaux] = useState(null);
+
+  // La recherche texte est temporisée pour ne pas appeler l'API à chaque frappe ;
+  // un champ vidé (ou réinitialisé) s'applique immédiatement.
+  const rechercheTemporisee = useDebounce(filtres.recherche, DELAI_RECHERCHE_MS);
+  const recherche = filtres.recherche === "" ? "" : rechercheTemporisee;
+  const { localId, priorite, statut, dateDebut, dateFin } = filtres;
 
   useEffect(() => {
     api
-      .listerIncidents()
-      .then(setIncidents)
-      .catch((e) => setErreur(e.message));
+      .listerLocaux()
+      .then(setLocaux)
+      .catch((e) => setErreurLocaux(e.message));
   }, []);
 
-  const incidentsFiltres = useMemo(() => {
-    if (!incidents) return [];
-    return incidents.filter((incident) => {
-      const okStatut = filtreStatut === "TOUS" || incident.statut === filtreStatut;
-      const okPriorite = filtrePriorite === "TOUTES" || incident.priorite === filtrePriorite;
-      return okStatut && okPriorite;
-    });
-  }, [incidents, filtreStatut, filtrePriorite]);
+  const parametres = useMemo(
+    () => ({ recherche, localId, priorite, statut, dateDebut, dateFin }),
+    [recherche, localId, priorite, statut, dateDebut, dateFin],
+  );
+  const cle = JSON.stringify(parametres);
 
-  if (erreur) return <MessageErreur message={erreur} />;
-  if (!incidents) return <Chargement />;
+  useEffect(() => {
+    // Ignore la réponse d'une requête devenue obsolète (un filtre a changé entre-temps).
+    let obsolete = false;
+    api
+      .listerIncidents(parametres)
+      .then((incidents) => {
+        if (!obsolete) setResultat({ cle, incidents, erreur: null });
+      })
+      .catch((e) => {
+        if (!obsolete) setResultat({ cle, incidents: null, erreur: e.message });
+      });
+    return () => {
+      obsolete = true;
+    };
+  }, [parametres, cle]);
+
+  // Une requête est en cours tant que le dernier résultat ne correspond pas aux filtres affichés.
+  const enCours = resultat?.cle !== cle;
+
+  function modifierFiltre(champ, valeur) {
+    setFiltres((precedents) => ({ ...precedents, [champ]: valeur }));
+  }
+
+  const aDesFiltres = Object.values(filtres).some((valeur) => valeur !== "");
 
   return (
     <section>
@@ -40,32 +77,33 @@ export default function ListeIncidents() {
         </Link>
       </div>
 
-      <div className="barre-filtres">
-        <ChampSelect
-          libelle="Statut"
-          valeur={filtreStatut}
-          onChange={setFiltreStatut}
-          optionVide={{ valeur: "TOUS", libelle: "Tous" }}
-          options={STATUTS}
-        />
-        <ChampSelect
-          libelle="Priorité"
-          valeur={filtrePriorite}
-          onChange={setFiltrePriorite}
-          optionVide={{ valeur: "TOUTES", libelle: "Toutes" }}
-          options={PRIORITES}
-        />
-      </div>
+      <FiltresIncidents
+        filtres={filtres}
+        locaux={locaux}
+        onChange={modifierFiltre}
+        onReinitialiser={() => setFiltres(FILTRES_VIDES)}
+      />
 
-      {incidentsFiltres.length === 0 && (
-        <p className="etat-info">Aucun incident ne correspond aux filtres sélectionnés.</p>
+      {erreurLocaux && <MessageErreur message={erreurLocaux} />}
+
+      {!resultat && <Chargement />}
+      {resultat?.erreur && <MessageErreur message={resultat.erreur} />}
+      {resultat?.incidents && (
+        <>
+          {resultat.incidents.length === 0 && (
+            <p className="etat-info">
+              {aDesFiltres
+                ? "Aucun incident ne correspond aux filtres sélectionnés."
+                : "Aucun incident signalé."}
+            </p>
+          )}
+          <ul className="liste-cartes" aria-busy={enCours}>
+            {resultat.incidents.map((incident) => (
+              <CarteIncident key={incident.id} incident={incident} />
+            ))}
+          </ul>
+        </>
       )}
-
-      <ul className="liste-cartes">
-        {incidentsFiltres.map((incident) => (
-          <CarteIncident key={incident.id} incident={incident} />
-        ))}
-      </ul>
     </section>
   );
 }
