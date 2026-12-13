@@ -156,6 +156,12 @@ h1 {
   margin: 0;
 }
 
+.entete-page__actions {
+  display: flex;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+
 /* ---------- Cartes ---------- */
 .liste-cartes {
   list-style: none;

@@ -1,6 +1,6 @@
 const BASE_URL = "/api";
 
-async function traiterReponse(reponse) {
+async function verifierReponse(reponse) {
   if (!reponse.ok) {
     let message = `Erreur ${reponse.status}`;
     try {
@@ -11,6 +11,10 @@ async function traiterReponse(reponse) {
     }
     throw new Error(message);
   }
+}
+
+async function traiterReponse(reponse) {
+  await verifierReponse(reponse);
   if (reponse.status === 204) {
     return null;
   }
@@ -23,6 +27,13 @@ async function appel(chemin, options = {}) {
     ...options,
   });
   return traiterReponse(reponse);
+}
+
+// Pour les réponses qui sont des fichiers (ex. CSV) et non du JSON.
+async function telecharger(chemin) {
+  const reponse = await fetch(`${BASE_URL}${chemin}`);
+  await verifierReponse(reponse);
+  return reponse.blob();
 }
 
 // Construit la chaîne de requête (?a=1&b=2) en ignorant les valeurs vides.
@@ -49,6 +60,7 @@ export const api = {
   // Incidents
   // filtres : { recherche, localId, priorite, statut, dateDebut, dateFin } (tous optionnels)
   listerIncidents: (filtres) => appel(`/incidents${construireQuery(filtres)}`),
+  exporterIncidents: (filtres) => telecharger(`/incidents/export${construireQuery(filtres)}`),
   trouverIncident: (id) => appel(`/incidents/${id}`),
   creerIncident: (donnees) =>
     appel('/incidents', { method: 'POST', body: JSON.stringify(donnees) }),

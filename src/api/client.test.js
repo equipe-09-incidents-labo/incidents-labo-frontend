@@ -148,4 +148,18 @@ describe("api client", () => {
     });
     await expect(api.listerLocaux()).rejects.toThrow("Erreur 500");
   });
+
+  // L'export CSV retourne le fichier brut et transmet les filtres renseignés.
+  it("exporterIncidents retourne un Blob avec les filtres dans l'URL", async () => {
+    const fichier = new Blob(["csv"]);
+    fetchMock.mockResolvedValue({ ok: true, status: 200, blob: () => Promise.resolve(fichier) });
+    await expect(api.exporterIncidents({ statut: "OUVERT", recherche: "" })).resolves.toBe(fichier);
+    expect(fetchMock).toHaveBeenCalledWith("/api/incidents/export?statut=OUVERT");
+  });
+
+  // En cas d'erreur, le message du backend est repris plutôt que de télécharger un fichier.
+  it("exporterIncidents lève l'erreur renvoyée par le backend", async () => {
+    fetchMock.mockResolvedValue(reponseJson({ erreur: "Plage invalide" }, 400));
+    await expect(api.exporterIncidents({})).rejects.toThrow("Plage invalide");
+  });
 });
