@@ -1,6 +1,6 @@
-const BASE_URL = '/api';
+const BASE_URL = "/api";
 
-async function traiterReponse(reponse) {
+async function verifierReponse(reponse) {
   if (!reponse.ok) {
     let message = `Erreur ${reponse.status}`;
     try {
@@ -11,6 +11,10 @@ async function traiterReponse(reponse) {
     }
     throw new Error(message);
   }
+}
+
+async function traiterReponse(reponse) {
+  await verifierReponse(reponse);
   if (reponse.status === 204) {
     return null;
   }
@@ -19,10 +23,29 @@ async function traiterReponse(reponse) {
 
 async function appel(chemin, options = {}) {
   const reponse = await fetch(`${BASE_URL}${chemin}`, {
-    headers: { 'Content-Type': 'application/json' },
+    headers: { "Content-Type": "application/json" },
     ...options,
   });
   return traiterReponse(reponse);
+}
+
+// Pour les réponses qui sont des fichiers (ex. CSV) et non du JSON.
+async function telecharger(chemin) {
+  const reponse = await fetch(`${BASE_URL}${chemin}`);
+  await verifierReponse(reponse);
+  return reponse.blob();
+}
+
+// Construit la chaîne de requête (?a=1&b=2) en ignorant les valeurs vides.
+function construireQuery(parametres = {}) {
+  const query = new URLSearchParams();
+  Object.entries(parametres).forEach(([cle, valeur]) => {
+    if (valeur !== undefined && valeur !== null && valeur !== "") {
+      query.set(cle, valeur);
+    }
+  });
+  const texte = query.toString();
+  return texte ? `?${texte}` : "";
 }
 
 export const api = {
@@ -35,7 +58,9 @@ export const api = {
   trouverPoste: (id) => appel(`/postes/${id}`),
 
   // Incidents
-  listerIncidents: () => appel('/incidents'),
+  // filtres : { recherche, localId, priorite, statut, dateDebut, dateFin } (tous optionnels)
+  listerIncidents: (filtres) => appel(`/incidents${construireQuery(filtres)}`),
+  exporterIncidents: (filtres) => telecharger(`/incidents/export${construireQuery(filtres)}`),
   trouverIncident: (id) => appel(`/incidents/${id}`),
   listerHistoriqueIncident: (id) => appel(`/incidents/${id}/historique`),
   creerIncident: (donnees) =>

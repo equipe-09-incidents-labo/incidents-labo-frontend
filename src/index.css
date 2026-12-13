@@ -16,8 +16,8 @@
   --rayon-bordure: 12px;
   --espacement: 1rem;
   --ombre-douce: 0 1px 2px rgba(15, 23, 42, 0.05), 0 1px 3px rgba(15, 23, 42, 0.06);
-  --ombre-elevee: 0 8px 24px rgba(15, 23, 42, 0.10);
-  --police-base: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --ombre-elevee: 0 8px 24px rgba(15, 23, 42, 0.1);
+  --police-base: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
 }
 
 * {
@@ -29,8 +29,7 @@ body {
   font-family: var(--police-base);
   color: var(--couleur-texte);
   background:
-    radial-gradient(1200px 400px at 50% -200px, #e0e7ff 0%, transparent 70%),
-    var(--couleur-fond);
+    radial-gradient(1200px 400px at 50% -200px, #e0e7ff 0%, transparent 70%), var(--couleur-fond);
   background-repeat: no-repeat;
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
@@ -101,7 +100,9 @@ h1 {
   font-size: 0.92rem;
   padding: 0.45rem 0.9rem;
   border-radius: 999px;
-  transition: background-color 0.15s ease, color 0.15s ease;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
 }
 
 .barre-navigation nav a:hover {
@@ -155,6 +156,12 @@ h1 {
   margin: 0;
 }
 
+.entete-page__actions {
+  display: flex;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+
 /* ---------- Cartes ---------- */
 .liste-cartes {
   list-style: none;
@@ -173,11 +180,14 @@ h1 {
   padding: 1.1rem 1.1rem 1.1rem 1.25rem;
   box-shadow: var(--ombre-douce);
   overflow: hidden;
-  transition: box-shadow 0.18s ease, transform 0.18s ease, border-color 0.18s ease;
+  transition:
+    box-shadow 0.18s ease,
+    transform 0.18s ease,
+    border-color 0.18s ease;
 }
 
 .carte::before {
-  content: '';
+  content: "";
   position: absolute;
   inset: 0 auto 0 0;
   width: 4px;
@@ -228,7 +238,7 @@ h1 {
 }
 
 .badge::before {
-  content: '';
+  content: "";
   width: 0.45rem;
   height: 0.45rem;
   border-radius: 50%;
@@ -307,7 +317,10 @@ h1 {
   font-size: 0.9rem;
   font-weight: 500;
   box-shadow: var(--ombre-douce);
-  transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    transform 0.1s ease;
 }
 
 .bouton:hover:not(:disabled) {
@@ -361,6 +374,23 @@ h1 {
   gap: 0.3rem;
 }
 
+.barre-filtres .champ-recherche {
+  flex: 1 1 14rem;
+}
+
+.barre-filtres .champ-recherche input {
+  width: 100%;
+}
+
+.barre-filtres .bouton {
+  align-self: flex-end;
+}
+
+.liste-cartes[aria-busy="true"] {
+  opacity: 0.6;
+  transition: opacity 0.15s;
+}
+
 /* ---------- Formulaires ---------- */
 .formulaire {
   display: flex;
@@ -401,7 +431,9 @@ textarea {
   font-family: inherit;
   font-size: 0.95rem;
   font-weight: 400;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
 }
 
 input:focus,
@@ -510,7 +542,6 @@ textarea {
 }
 
 @media (prefers-reduced-motion: reduce) {
-
   *,
   *::before,
   *::after {
@@ -518,7 +549,6 @@ textarea {
     transition: none !important;
   }
 }
-
 /* Status history timeline */
 .historique-statuts {
   margin-top: 2rem;
