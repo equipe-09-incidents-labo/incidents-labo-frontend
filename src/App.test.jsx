@@ -14,6 +14,7 @@ vi.mock("./api/client", () => ({
     trouverIncident: vi.fn(),
     trouverPoste: vi.fn(),
     listerStatistiquesLocaux: vi.fn(),
+    listerHistoriqueIncident: vi.fn(),
   },
 }));
 
@@ -44,6 +45,7 @@ describe("App", () => {
     });
     api.trouverPoste.mockResolvedValue({ id: 1, numero: "PC-01", etat: "FONCTIONNEL" });
     api.listerStatistiquesLocaux.mockResolvedValue([]);
+    api.listerHistoriqueIncident.mockResolvedValue([]);
   });
 
   // La barre de navigation est présente quelle que soit la page affichée.
