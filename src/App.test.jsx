@@ -13,6 +13,8 @@ vi.mock("./api/client", () => ({
     listerIncidents: vi.fn(),
     trouverIncident: vi.fn(),
     trouverPoste: vi.fn(),
+    listerStatistiquesLocaux: vi.fn(),
+    listerHistoriqueIncident: vi.fn(),
   },
 }));
 
@@ -42,6 +44,8 @@ describe("App", () => {
       dateSignalement: "2026-12-01T10:30:00",
     });
     api.trouverPoste.mockResolvedValue({ id: 1, numero: "PC-01", etat: "FONCTIONNEL" });
+    api.listerStatistiquesLocaux.mockResolvedValue([]);
+    api.listerHistoriqueIncident.mockResolvedValue([]);
   });
 
   // La barre de navigation est présente quelle que soit la page affichée.
@@ -79,5 +83,11 @@ describe("App", () => {
   it("route /incidents/5 vers le détail d'un incident", async () => {
     afficherA("/incidents/5");
     expect(await screen.findByRole("heading", { name: "Incident #5" })).toBeInTheDocument();
+  });
+
+  // L'URL /statistiques affiche la page de statistiques par local.
+  it("route /statistiques vers les statistiques par local", async () => {
+    afficherA("/statistiques");
+    expect(await screen.findByRole("heading", { name: "Statistiques par local" })).toBeInTheDocument();
   });
 });

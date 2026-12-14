@@ -7,7 +7,12 @@ import DetailIncident from "./DetailIncident";
 
 // On remplace le client d'API par un faux : aucun appel réseau n'est effectué.
 vi.mock("../api/client", () => ({
-  api: { trouverIncident: vi.fn(), trouverPoste: vi.fn(), changerStatutIncident: vi.fn() },
+  api: {
+    trouverIncident: vi.fn(),
+    trouverPoste: vi.fn(),
+    changerStatutIncident: vi.fn(),
+    listerHistoriqueIncident: vi.fn(),
+  },
 }));
 
 const INCIDENT = {
@@ -36,6 +41,7 @@ describe("DetailIncident", () => {
   // Réinitialise les faux entre les tests pour éviter toute contamination.
   beforeEach(() => {
     vi.resetAllMocks();
+    api.listerHistoriqueIncident.mockResolvedValue([]);
   });
 
   // Tant que l'incident n'est pas chargé, on affiche le chargement.
@@ -125,5 +131,29 @@ describe("DetailIncident", () => {
     await screen.findByRole("heading", { name: "Incident #7" });
     await userEvent.click(screen.getByRole("button", { name: "Fermé" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Transition interdite");
+  });
+
+  // Vérifie que la timeline d'historique affiche la création et les transitions.
+  it("affiche l'historique des statuts de l'incident", async () => {
+    api.trouverIncident.mockResolvedValue(INCIDENT);
+    api.trouverPoste.mockResolvedValue(POSTE);
+    api.listerHistoriqueIncident.mockResolvedValue([
+      { ancienStatut: null, nouveauStatut: "OUVERT", dateChangement: "2026-12-01T10:30:00" },
+      { ancienStatut: "OUVERT", nouveauStatut: "EN_COURS", dateChangement: "2026-12-01T11:00:00" },
+    ]);
+    afficher();
+    expect(await screen.findByText(/Création/)).toBeInTheDocument();
+    expect(screen.getByText("Historique des statuts")).toBeInTheDocument();
+  });
+
+  // Vérifie qu'un incident fermé désactive tous les boutons de statut.
+  it("desactive les actions quand l'incident est ferme", async () => {
+    api.trouverIncident.mockResolvedValue({ ...INCIDENT, statut: "FERME" });
+    api.trouverPoste.mockResolvedValue(POSTE);
+    afficher();
+    expect(
+      await screen.findByText("Cet incident est fermé et ne peut plus être modifié."),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Ouvert" })).toBeDisabled();
   });
 });

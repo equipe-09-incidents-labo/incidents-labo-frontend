@@ -24,6 +24,9 @@ describe("api client", () => {
     ["trouverPoste", [5], "/api/postes/5"],
     ["listerIncidents", [], "/api/incidents"],
     ["trouverIncident", [7], "/api/incidents/7"],
+    ["listerHistoriqueIncident", [7], "/api/incidents/7/historique"],
+    ["listerStatistiquesLocaux", [], "/api/statistiques/locaux"],
+    ["trouverStatistiquesLocal", [1], "/api/statistiques/locaux/1"],
   ])("%s appelle la bonne URL en GET", async (methode, args, url) => {
     fetchMock.mockResolvedValue(reponseJson({ ok: true }));
     const resultat = await api[methode](...args);
@@ -31,6 +34,52 @@ describe("api client", () => {
     expect(fetchMock).toHaveBeenCalledWith(
       url,
       expect.objectContaining({ headers: { "Content-Type": "application/json" } }),
+    );
+  });
+
+  // Tous les filtres sont transmis en paramètres de requête, dans l'ordre fourni.
+  it("listerIncidents transmet les filtres en paramètres de requête", async () => {
+    fetchMock.mockResolvedValue(reponseJson([]));
+    await api.listerIncidents({
+      recherche: "ecran",
+      localId: "2",
+      priorite: "HAUTE",
+      statut: "EN_COURS",
+      dateDebut: "2026-06-01",
+      dateFin: "2026-06-30",
+    });
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/api/incidents?recherche=ecran&localId=2&priorite=HAUTE&statut=EN_COURS&dateDebut=2026-06-01&dateFin=2026-06-30",
+      expect.anything(),
+    );
+  });
+
+  // Les filtres vides, null ou indéfinis ne doivent pas apparaître dans l'URL.
+  it("listerIncidents ignore les filtres vides", async () => {
+    fetchMock.mockResolvedValue(reponseJson([]));
+    await api.listerIncidents({
+      recherche: "",
+      localId: null,
+      priorite: undefined,
+      statut: "OUVERT",
+    });
+    expect(fetchMock).toHaveBeenCalledWith("/api/incidents?statut=OUVERT", expect.anything());
+  });
+
+  // Aucun filtre réellement renseigné : l'URL reste celle de la liste complète.
+  it("listerIncidents sans filtre renseigné n'ajoute pas de point d'interrogation", async () => {
+    fetchMock.mockResolvedValue(reponseJson([]));
+    await api.listerIncidents({ recherche: "", statut: "" });
+    expect(fetchMock).toHaveBeenCalledWith("/api/incidents", expect.anything());
+  });
+
+  // Les caractères spéciaux de la recherche (accents, espaces) sont encodés.
+  it("listerIncidents encode les caractères spéciaux de la recherche", async () => {
+    fetchMock.mockResolvedValue(reponseJson([]));
+    await api.listerIncidents({ recherche: "écran noir & clavier" });
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/api/incidents?recherche=%C3%A9cran+noir+%26+clavier",
+      expect.anything(),
     );
   });
 
@@ -83,6 +132,16 @@ describe("api client", () => {
     await expect(api.listerLocaux()).rejects.toThrow("Erreur 400");
   });
 
+  // Le backend renvoie son message d'erreur dans le champ « erreur » (voir GestionnaireErreurs).
+  it("lève une erreur avec le champ erreur renvoyé par le backend", async () => {
+    fetchMock.mockResolvedValue(
+      reponseJson({ erreur: "La date de début doit précéder la date de fin" }, 400),
+    );
+    await expect(api.listerIncidents({ dateDebut: "2026-06-20" })).rejects.toThrow(
+      "La date de début doit précéder la date de fin",
+    );
+  });
+
   // Vérifie le même message par défaut quand le corps d'erreur n'est pas du JSON valide.
   it("utilise un message par défaut si le corps n'est pas du JSON", async () => {
     fetchMock.mockResolvedValue({
@@ -91,5 +150,19 @@ describe("api client", () => {
       json: () => Promise.reject(new SyntaxError("pas du JSON")),
     });
     await expect(api.listerLocaux()).rejects.toThrow("Erreur 500");
+  });
+
+  // L'export CSV retourne le fichier brut et transmet les filtres renseignés.
+  it("exporterIncidents retourne un Blob avec les filtres dans l'URL", async () => {
+    const fichier = new Blob(["csv"]);
+    fetchMock.mockResolvedValue({ ok: true, status: 200, blob: () => Promise.resolve(fichier) });
+    await expect(api.exporterIncidents({ statut: "OUVERT", recherche: "" })).resolves.toBe(fichier);
+    expect(fetchMock).toHaveBeenCalledWith("/api/incidents/export?statut=OUVERT");
+  });
+
+  // En cas d'erreur, le message du backend est repris plutôt que de télécharger un fichier.
+  it("exporterIncidents lève l'erreur renvoyée par le backend", async () => {
+    fetchMock.mockResolvedValue(reponseJson({ erreur: "Plage invalide" }, 400));
+    await expect(api.exporterIncidents({})).rejects.toThrow("Plage invalide");
   });
 });
