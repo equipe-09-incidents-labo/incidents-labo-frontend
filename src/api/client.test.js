@@ -25,6 +25,8 @@ describe("api client", () => {
     ["listerIncidents", [], "/api/incidents"],
     ["trouverIncident", [7], "/api/incidents/7"],
     ["listerHistoriqueIncident", [7], "/api/incidents/7/historique"],
+    ["listerStatistiquesLocaux", [], "/api/statistiques/locaux"],
+    ["trouverStatistiquesLocal", [1], "/api/statistiques/locaux/1"],
   ])("%s appelle la bonne URL en GET", async (methode, args, url) => {
     fetchMock.mockResolvedValue(reponseJson({ ok: true }));
     const resultat = await api[methode](...args);

@@ -14,6 +14,7 @@ export default function BarreNavigation() {
           Locaux
         </NavLink>
         <NavLink to="/incidents">Incidents</NavLink>
+        <NavLink to="/statistiques">Statistiques</NavLink>
       </nav>
     </header>
   );
